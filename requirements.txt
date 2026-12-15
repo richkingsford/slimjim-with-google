@@ -5,3 +5,4 @@ mujoco==3.17.0
 numpy<2
 opencv-python
 pyserial
+piper-tts
