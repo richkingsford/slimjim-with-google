@@ -1,0 +1,69 @@
+{
+  "center_xy_mm": [
+    91.0,
+    78.42
+  ],
+  "s_ref": 155.2,
+  "e_ref": 140.4,
+  "r_ref_mm": 68.0,
+  "mm_per_ds": 6.8,
+  "de_per_ds_flat_z": 1.18,
+  "rings": [
+    {
+      "target_mm": 60.0,
+      "s": 154.02,
+      "e": 139.01,
+      "seen": 11,
+      "r_fit_mm": 80.81,
+      "roundness_std_mm": 7.1,
+      "center_xy_mm": [
+        91.22,
+        76.29
+      ],
+      "tip_z_mean_mm": 31.0,
+      "tip_z_std_mm": 3.5
+    },
+    {
+      "target_mm": 80.0,
+      "s": 156.96,
+      "e": 142.48,
+      "seen": 11,
+      "r_fit_mm": 57.31,
+      "roundness_std_mm": 4.12,
+      "center_xy_mm": [
+        90.77,
+        77.03
+      ],
+      "tip_z_mean_mm": 24.8,
+      "tip_z_std_mm": 2.3
+    },
+    {
+      "target_mm": 100.0,
+      "s": 159.91,
+      "e": 145.96,
+      "seen": 12,
+      "r_fit_mm": 62.18,
+      "roundness_std_mm": 4.32,
+      "center_xy_mm": [
+        87.95,
+        79.81
+      ],
+      "tip_z_mean_mm": 20.8,
+      "tip_z_std_mm": 1.2
+    },
+    {
+      "target_mm": 120.0,
+      "s": 162.85,
+      "e": 149.43,
+      "seen": 7,
+      "r_fit_mm": 88.98,
+      "roundness_std_mm": 4.55,
+      "center_xy_mm": [
+        93.68,
+        84.35
+      ],
+      "tip_z_mean_mm": 19.5,
+      "tip_z_std_mm": 4.2
+    }
+  ]
+}
