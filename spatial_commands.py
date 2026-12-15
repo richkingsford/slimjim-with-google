@@ -114,14 +114,29 @@ def pick_aligned_block(bot, color: str) -> bool:
     return True
 
 
-def gentle_put_at(bot, r_dest: float, radial_mm_offset: float = 0.0):
-    """Swing smoothly to (r_dest, radial_mm_offset) at lift height, lower gently to z=0mm, release suction."""
-    # Constant-Z radial shift: +1 deg ds + 1.32 deg de moves ~4.8 mm outward
-    ds_rad = max(-6.5, min(8.0, float(radial_mm_offset) / 4.8))
-    de_rad = 1.32 * ds_rad
+INNER_S, INNER_E, INNER_R_MM = 157.0, 142.5, 57.0
+OUTER_S, OUTER_E, OUTER_R_MM = 176.0, 162.0, 140.0
+
+
+def ring_se_for_radius_mm(radius_mm: float):
+    """Interpolate (s, e) smoothly between approved inner (57mm) and outer (140mm) rings."""
+    t = max(0.0, min(1.0, (float(radius_mm) - INNER_R_MM) / (OUTER_R_MM - INNER_R_MM)))
+    return round(INNER_S + (OUTER_S - INNER_S) * t, 2), round(INNER_E + (OUTER_E - INNER_E) * t, 2)
+
+
+def gentle_put_at(bot, r_dest: float, radial_mm_offset: float = 0.0, target_radius_mm: float = None):
+    """Swing smoothly to (r_dest, target_radius_mm or radial_mm_offset) at lift height, lower gently to z=0mm, release suction."""
     q_high = dict(bot.q_cmd_deg)
-    s_dest = max(145.0, min(192.0, q_high["s"] + ds_rad))
-    e_dest = max(120.0, min(185.0, q_high["e"] + de_rad))
+    if target_radius_mm is not None:
+        s_ring, e_ring = ring_se_for_radius_mm(target_radius_mm)
+        # Keep lift height (+25mm above ring hover) while swinging, then descend straight down
+        s_dest = max(145.0, min(192.0, s_ring + 14.0))
+        e_dest = max(120.0, min(185.0, e_ring - 15.5))
+    else:
+        ds_rad = max(-9.0, min(12.0, float(radial_mm_offset) / 4.4))
+        de_rad = 1.03 * ds_rad
+        s_dest = max(145.0, min(192.0, q_high["s"] + ds_rad))
+        e_dest = max(120.0, min(185.0, q_high["e"] + de_rad))
     r_clamped = max(15.0, min(345.0, float(r_dest)))
 
     bot._send("v.m")
@@ -186,8 +201,8 @@ def main():
                 else:
                     r_dest = clock_to_r(args.hour)
                     # Map 0..100mm radius to [-28mm .. +28mm] around nominal sweet-spot ring (50mm = 0 offset)
-                    rad_off = (max(0.0, min(100.0, args.radius_mm)) - 50.0) * 0.56
-                    gentle_put_at(bot, r_dest, radial_mm_offset=rad_off)
+                    r_phys = INNER_R_MM + (max(0.0, min(100.0, args.radius_mm)) / 100.0) * (OUTER_R_MM - INNER_R_MM)
+                    gentle_put_at(bot, r_dest, target_radius_mm=r_phys)
                     print(f"RESULT: PLACED {args.color} hour={int(args.hour)} radius_mm={int(args.radius_mm)}", flush=True)
 
         elif args.action == "place_relative":
@@ -209,13 +224,18 @@ def main():
                     if not ok or not pick_aligned_block(bot, args.color):
                         exit_code = 2
                     else:
-                        # 3. Compute adjacent slot (~65mm center-to-center) at rel_hour around anchor:
-                        #    12 o'clock = radially outward (+32mm), 6 o'clock = inward (-32mm),
-                        #    9 o'clock = CCW (+26 deg), 3 o'clock = CW (-26 deg)
-                        ang = math.radians((float(args.rel_hour) % 12.0) * 30.0)
-                        dr_deg = -26.0 * math.sin(ang)   # 3 o'clock -> -26 deg, 9 o'clock -> +26 deg
-                        rad_off = 32.0 * math.cos(ang)   # 12 o'clock -> +32 mm, 6 o'clock -> -32 mm
-                        gentle_put_at(bot, r_anchor + dr_deg, radial_mm_offset=rad_off)
+                        # 3. TRUE GLOBAL clock offset (~62mm center-to-center) around anchor in table (X=East, Y=North):
+                        #    Anchor polar: theta_a = radians(90 + r_anchor) where 12:00 (r=0) is +Y (North), 9:00 (r=90) is -X (West)
+                        r_a_mm = 95.0  # nominal anchor ring
+                        th_a = math.radians(90.0 + r_anchor)
+                        ax, ay = r_a_mm * math.cos(th_a), r_a_mm * math.sin(th_a)
+                        #    Global direction for rel_hour: 12=+Y (North), 3=+X (East), 6=-Y (South), 9=-X (West)
+                        th_rel = math.radians(90.0 - (float(args.rel_hour) % 12.0) * 30.0)
+                        dx, dy = 62.0 * math.cos(th_rel), 62.0 * math.sin(th_rel)
+                        tx, ty = ax + dx, ay + dy
+                        r_dest_mm = math.hypot(tx, ty)
+                        r_dest_deg = (math.degrees(math.atan2(ty, tx)) - 90.0) % 360.0
+                        gentle_put_at(bot, r_dest_deg, target_radius_mm=r_dest_mm)
                         print(f"RESULT: PLACED_REL {args.color} next_to={args.anchor} rel_hour={int(args.rel_hour)}", flush=True)
 
         save_state(bot.q_cmd_deg)

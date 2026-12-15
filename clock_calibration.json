@@ -65,5 +65,15 @@
       "tip_z_mean_mm": 19.5,
       "tip_z_std_mm": 4.2
     }
-  ]
+  ],
+  "approved_inner_ring": {
+    "s": 157.0,
+    "e": 142.5,
+    "radius_mm_est": 57.0
+  },
+  "approved_outer_ring": {
+    "s": 176.0,
+    "e": 162.0,
+    "radius_mm_est": 140.0
+  }
 }
