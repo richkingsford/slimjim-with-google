@@ -204,8 +204,8 @@ def main():
                     exit_code = 2
                 else:
                     ok = bool(align_vertical_ulna(bot, args.color))
-                if not ok and scan_full_clock(bot, args.color):
-                    ok = bool(align_vertical_ulna(bot, args.color))
+                    if not ok and scan_full_clock(bot, args.color):
+                        ok = bool(align_vertical_ulna(bot, args.color))
                     if not ok or not pick_aligned_block(bot, args.color):
                         exit_code = 2
                     else:
