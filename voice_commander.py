@@ -25,6 +25,8 @@ PYTHON = f"{ROOT}/.venv/bin/python3"
 PIPER_BIN = f"{ROOT}/.venv/bin/piper"
 PIPER_MODEL = f"{ROOT}/.cache/piper/en_US-lessac-medium.onnx"
 PA_SINK = "alsa_output.usb-Seeed_Studio_ReSpeaker_Lite_0000000001-00.analog-stereo"
+PA_SOURCE = "alsa_input.usb-Seeed_Studio_ReSpeaker_Lite_0000000001-00.analog-stereo"
+PA_VOLUME = 32768  # 50% volume
 ALSA_DEV = "plughw:0,0"
 SAMPLE_RATE = 16000
 CHUNK_SEC = 0.25
@@ -56,7 +58,7 @@ def speak(text: str, rec_proc=None):
         )
         if p.returncode == 0 and os.path.exists(wav_path):
             r = subprocess.run(
-                ["paplay", f"--device={PA_SINK}", wav_path],
+                ["paplay", f"--device={PA_SINK}", f"--volume={PA_VOLUME}", wav_path],
                 env=env,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -143,16 +145,19 @@ def main():
     ap = argparse.ArgumentParser(description="SlimJim offline voice commander (ReSpeaker Lite + faster-whisper + Piper TTS).")
     ap.add_argument("--no-wake", action="store_true", help="Accept commands without saying 'Slim Jim'.")
     ap.add_argument("--model", default="tiny.en", help="Whisper model name (default: tiny.en).")
-    ap.add_argument("--rms-thresh", type=float, default=900.0, help="Speech RMS trigger threshold.")
+    ap.add_argument("--rms-thresh", type=float, default=450.0, help="Speech RMS trigger threshold.")
     ap.add_argument("--quiet-startup", action="store_true", help="Skip spoken startup greeting.")
     args = ap.parse_args()
 
     print(f"[VOICE] Loading faster-whisper ({args.model})...", flush=True)
     model = WhisperModel(args.model, device="cpu", compute_type="int8")
 
-    # Use default (PulseAudio) capture if available so full-duplex paplay never collides with ALSA capture
+    env = os.environ.copy()
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    # Explicitly capture from ReSpeaker Lite PulseAudio source (full-duplex with paplay!)
     rec = subprocess.Popen(
-        ["arecord", "-D", "default", "-f", "S16_LE", "-r", str(SAMPLE_RATE), "-c", "1", "-t", "raw", "-q"],
+        ["parecord", f"--device={PA_SOURCE}", "--format=s16le", f"--rate={SAMPLE_RATE}", "--channels=1", "--raw"],
+        env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     )
@@ -174,7 +179,8 @@ def main():
     speech_buf = []
     silent_chunks = 0
     in_speech = False
-    noise_floor = 350.0
+    noise_floor = 180.0
+    first_rms_logged = False
 
     def _cleanup(*_):
         rec.terminate()
@@ -200,7 +206,10 @@ def main():
             break
         pcm = np.frombuffer(raw, dtype=np.int16)
         rms = float(np.sqrt(np.mean(pcm.astype(np.float32) ** 2)))
-        thresh = max(args.rms_thresh, noise_floor * 2.4)
+        if not first_rms_logged:
+            print(f"[VOICE] Live ReSpeaker mic active (ambient rms={rms:.1f}, thresh={max(args.rms_thresh, noise_floor*2.2):.1f})", flush=True)
+            first_rms_logged = True
+        thresh = max(args.rms_thresh, noise_floor * 2.2)
 
         if not in_speech:
             preroll.append(raw)
