@@ -163,7 +163,9 @@ def main():
             if not scan_full_clock(bot, args.color):
                 exit_code = 2
             else:
-                ok, _, _ = align_vertical_ulna(bot, args.color)
+                ok = bool(align_vertical_ulna(bot, args.color))
+                if not ok and scan_full_clock(bot, args.color):
+                    ok = bool(align_vertical_ulna(bot, args.color))
                 if not ok or not pick_aligned_block(bot, args.color):
                     exit_code = 2
                 else:
@@ -176,7 +178,9 @@ def main():
             if not scan_full_clock(bot, args.color):
                 exit_code = 2
             else:
-                ok, _, _ = align_vertical_ulna(bot, args.color)
+                ok = bool(align_vertical_ulna(bot, args.color))
+                if not ok and scan_full_clock(bot, args.color):
+                    ok = bool(align_vertical_ulna(bot, args.color))
                 if not ok or not pick_aligned_block(bot, args.color):
                     exit_code = 2
                 else:
@@ -199,7 +203,9 @@ def main():
                 if not scan_full_clock(bot, args.color):
                     exit_code = 2
                 else:
-                    ok, _, _ = align_vertical_ulna(bot, args.color)
+                    ok = bool(align_vertical_ulna(bot, args.color))
+                if not ok and scan_full_clock(bot, args.color):
+                    ok = bool(align_vertical_ulna(bot, args.color))
                     if not ok or not pick_aligned_block(bot, args.color):
                         exit_code = 2
                     else:
