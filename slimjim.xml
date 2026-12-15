@@ -1,0 +1,33 @@
+<mujoco model="slimjim_hanging">
+  <compiler angle="radian"/>
+  <option gravity="0 0 -9.81" integrator="implicitfast"/>
+  <default>
+    <joint damping="1.0" armature="0.05"/>
+    <geom contype="1" conaffinity="1" rgba="0.7 0.7 0.7 1"/>
+  </default>
+  <worldbody>
+    <geom name="soft_floor" type="box" pos="0.091 0.117 0.0725" size="0.40 0.40 0.0725" rgba="0.9 0.9 0.9 1"/>
+    <body name="base" pos="-0.01798 -0.08468 0.54188" quat="0.66645 0.09614 -0.10028 0.73249">
+      <geom name="base_mount" type="cylinder" size="0.03 0.02" pos="0 0 0" contype="0" conaffinity="0"/>
+      <body name="yaw_link" pos="0 0 0">
+        <joint name="joint_r" type="hinge" axis="0 0 1" range="-0.4712 0.4887"/>
+        <geom name="yaw_geom" type="capsule" fromto="0 0 0 0.10000 -0.04797 -0.06554" size="0.018"/>
+        <body name="upper_link" pos="0.10000 -0.04797 -0.06554">
+          <joint name="joint_s" type="hinge" axis="0 -1 0" range="-0.2443 0.3142"/>
+          <geom name="upper_geom" type="capsule" fromto="0 0 0 0 0 -0.11500" size="0.016"/>
+          <body name="forearm_link" pos="0 0 -0.11500">
+            <joint name="joint_e" type="hinge" axis="0 -1 0" range="-0.4014 0.1571"/>
+            <geom name="forearm_geom" type="capsule" fromto="0 0 0 -0.00365 -0.08258 -0.25000" size="0.015"/>
+            <camera name="wrist_cam" pos="-0.00365 -0.08258 -0.25000" quat="0.99896 -0.00099 -0.02679 -0.03680" fovy="39.720"/>
+            <site name="ee_site" pos="-0.00365 -0.08258 -0.25000" quat="0.00099 0.99896 -0.03680 0.02679" size="0.012"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="act_r" joint="joint_r" kp="40"/>
+    <position name="act_s" joint="joint_s" kp="40"/>
+    <position name="act_e" joint="joint_e" kp="40"/>
+  </actuator>
+</mujoco>

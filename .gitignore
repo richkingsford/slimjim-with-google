@@ -1,0 +1,17 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Python virtualenvs & caches
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+
+# Local runtime state & debug captures
+.last_q.json
+logs/
+*.jpg
+*.jpeg
+*.png

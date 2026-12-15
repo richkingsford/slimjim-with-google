@@ -1,0 +1,7 @@
+depthai==2.33.0.0
+faster-whisper==1.2.1
+google-genai==2.33.0
+mujoco==3.17.0
+numpy<2
+opencv-python
+pyserial
