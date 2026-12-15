@@ -163,19 +163,19 @@ def parse_command(text: str, require_wake: bool = True):
     colors = re.findall(r"\b(red|white)\b", t)
 
     # 2. Relative placement: "put the red brick right next to the white brick above it at its 12 o'clock"
-    if len(colors) >= 2 and any(w in t for w in ("put", "place", "move", "next to", "beside", "above", "below")):
+    if len(colors) >= 2 and any(w in t for w in ("put", "place", "move", "next to", "beside", "above", "below", "left", "right", "up", "down")):
         target_c, anchor_c = colors[0], colors[1]
         if target_c != anchor_c:
             rel_hr = _extract_clock_hour(t)
             if rel_hr is None:
-                if "above" in t or "top" in t:
-                    rel_hr = 12
-                elif "below" in t or "under" in t or "bottom" in t:
+                if re.search(r"\b(below|under|bottom|down|south)\b", t):
                     rel_hr = 6
-                elif "left" in t:
+                elif re.search(r"\b(left|west)\b", t):
                     rel_hr = 9
-                elif "right" in t:
+                elif re.search(r"\b(right|east)\b", t):
                     rel_hr = 3
+                elif re.search(r"\b(above|top|north)\b", t) or re.search(r"(?<!pick )\bup\b", t):
+                    rel_hr = 12
                 else:
                     rel_hr = 12
             return (
