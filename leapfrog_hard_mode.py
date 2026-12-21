@@ -9,6 +9,7 @@ Built on SlimJim's canonical hardened primitives (straight_pick_skill + leapfrog
 """
 import argparse
 import os
+import random
 import subprocess
 import sys
 import threading
@@ -133,7 +134,7 @@ def scan_expanding(bot, color: str, hint_r: float):
     offsets = [0.0, -20.0, +20.0, -45.0, +45.0, -75.0, +75.0, -110.0, +110.0, -150.0, +150.0, -190.0, +190.0, -240.0, +240.0]
     visited = []
     for off in offsets:
-        rt = round(max(20.0, min(345.0, float(hint_r) + off)), 1)
+        rt = round(max(5.0, min(355.0, float(hint_r) + off)), 1)
         if any(abs(rt - v) < 12.0 for v in visited):
             continue
         visited.append(rt)
@@ -146,23 +147,22 @@ def scan_expanding(bot, color: str, hint_r: float):
     return False, hint_r
 
 
-def choose_clear_dest(r_from: float, r_other: float, direction: int, hop_deg: float, min_clear: float = 52.0):
-    """Pick a collision-free clock destination >= min_clear from r_other within [25, 335], reversing if needed."""
-    def _candidate(d):
-        if d > 0:
-            return round(r_other + hop_deg, 1) if r_other >= r_from else round(r_from + hop_deg, 1)
-        else:
-            return round(r_other - hop_deg, 1) if r_other <= r_from else round(r_from - hop_deg, 1)
-
-    cand = _candidate(direction)
-    if cand > 335.0 or cand < 25.0 or abs(cand - r_other) < min_clear:
-        direction = -direction
-        cand = _candidate(direction)
-    cand = max(25.0, min(335.0, cand))
-    # Final anti-stack guarantee
-    if abs(cand - r_other) < min_clear:
-        cand = max(25.0, min(335.0, r_other + (min_clear + 10.0 if r_other < 180.0 else -(min_clear + 10.0))))
-    return round(cand, 1), direction
+def choose_clear_dest(r_from: float, r_other: float, direction: int, hop_deg: float, min_clear: float = 48.0):
+    """Randomly place ~hop_deg (~2 clock numbers) on one side or the other of r_other within [20, 340]."""
+    step = max(min_clear, float(hop_deg))
+    sides = [-1, +1]
+    random.shuffle(sides)
+    for side in sides:
+        cand = round(r_other + side * step, 1)
+        if 20.0 <= cand <= 340.0 and abs(cand - r_from) >= 18.0:
+            return cand, side
+    # Fallback if r_from was already on the chosen side: use whichever side fits [20, 340]
+    for side in sides:
+        cand = round(r_other + side * step, 1)
+        if 20.0 <= cand <= 340.0:
+            return cand, side
+    side = +1 if r_other < 180.0 else -1
+    return round(max(20.0, min(340.0, r_other + side * step)), 1), side
 
 
 def check_dropzone_clear(bot, held_color: str, round_idx: int, r_dest: float):
@@ -305,7 +305,7 @@ def main():
     ap.add_argument("--first-color", choices=["white", "red"], default="white")
     ap.add_argument("--white-r", type=float, default=60.0)
     ap.add_argument("--red-r", type=float, default=105.0)
-    ap.add_argument("--hop-deg", type=float, default=48.0)
+    ap.add_argument("--hop-deg", type=float, default=52.0)
     ap.add_argument("--max-rounds", type=int, default=6)
     ap.add_argument("--duration-min", type=float, default=0.0, help="If >0, play continuously for this many minutes.")
     args = ap.parse_args()
