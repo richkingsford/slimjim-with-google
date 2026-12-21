@@ -283,7 +283,7 @@ def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float
 
         # 8. Gentle straight-down put-down to table (z=0.0mm) -> release suction!
         bot._send("v.s")
-        move_straight_ud(bot, Z_PUT_MM, vel=10.0, settle=0.80, ds_per_de=METRIC_DS_PER_DE)
+        move_straight_ud(bot, round(z_kiss + 2.5, 1), vel=10.0, settle=0.80, ds_per_de=METRIC_DS_PER_DE)
         bot._send("g.l")
         time.sleep(0.35)
         bot._send("v.m")
@@ -301,6 +301,7 @@ def main():
     ap.add_argument("--red-r", type=float, default=105.0)
     ap.add_argument("--hop-deg", type=float, default=48.0)
     ap.add_argument("--max-rounds", type=int, default=6)
+    ap.add_argument("--duration-min", type=float, default=0.0, help="If >0, play continuously for this many minutes.")
     args = ap.parse_args()
 
     known_r = {"white": float(args.white_r), "red": float(args.red_r)}
@@ -325,20 +326,35 @@ def main():
         else:
             order = ["red", "white"]
         print(f"=== SCOUT COMPLETE: known_r={known_r} | start_order={order} ===", flush=True)
-        for rnd in range(1, args.max_rounds + 1):
+        rnd = 0
+        deadline = (t0 + args.duration_min * 60.0) if args.duration_min > 0 else None
+        while True:
+            if deadline is not None:
+                if time.time() >= deadline:
+                    break
+            elif rnd >= args.max_rounds:
+                break
+            rnd += 1
             color = order[(rnd - 1) % 2]
-            print(f"\n=== HARD MODE HOP {rnd}/{args.max_rounds} ({color.upper()}) | known={known_r} dir={direction:+d} ===", flush=True)
+            rem_s = int(max(0, deadline - time.time())) if deadline else 0
+            hdr = f"{rnd} ({rem_s}s left)" if deadline else f"{rnd}/{args.max_rounds}"
+            print(f"\n=== HARD MODE HOP {hdr} ({color.upper()}) | known={known_r} dir={direction:+d} ===", flush=True)
             ok, direction = hard_mode_hop(bot, color, known_r, direction, args.hop_deg, rnd)
             if not ok:
+                if deadline is not None and time.time() < deadline:
+                    say("Re-scouting the workspace to keep going!")
+                    rescout = scout_workspace(bot)
+                    known_r.update(rescout)
+                    continue
                 say(f"Could not recover {color} after retries. Stopping safely.", block=True)
                 exit_code = 2
                 break
             hops_done += 1
 
         save_state(bot.q_cmd_deg)
-        print(f"\n=== HARD MODE COMPLETE: {hops_done}/{args.max_rounds} hops in {time.time()-t0:.1f}s | final={known_r} ===", flush=True)
+        print(f"\n=== HARD MODE COMPLETE: {hops_done} hops in {time.time()-t0:.1f}s | final={known_r} ===", flush=True)
         if exit_code == 0:
-            say(f"Hard mode complete! {hops_done} out of {args.max_rounds} hops, zero stacking!", block=True)
+            say(f"Practice complete! {hops_done} hops in {int((time.time()-t0)/60)} minutes, zero stacking!", block=True)
             play_victory()
     finally:
         try:
