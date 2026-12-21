@@ -26,7 +26,7 @@ from straight_pick_skill import (
 from victory_sound import play_victory
 
 SCAN_S, SCAN_E = 167.5, 156.5
-Z_KISS_MM = -10.5    # Proven seal kiss datum (0.0mm at s=144.8, e=184.1; suction OFF until stopped!)
+Z_KISS_MM = -7.5    # Proven seal kiss datum (0.0mm at s=144.8, e=184.1; suction OFF until stopped!)
 Z_PUT_MM  = 0.0     # Gentle put-down right onto table before releasing suction!
 Z_LIFT_MM = 50.0    # High straight-up carry height (~50mm above brick)
 Z_SCAN_MM = 26.0    # Clear scan/hover height
@@ -74,7 +74,7 @@ def verify_true_kiss(bot, f_kiss, color):
         hsv = cv2.cvtColor(f_kiss, cv2.COLOR_BGR2HSV)
         mw = cv2.inRange(hsv, np.array([0, 0, 170]), np.array([180, 60, 255]))
         mw[:200, :] = 0
-        cv2.circle(mw, (455, 375), 88, 0, -1)
+        cv2.circle(mw, (465, 385), 112, 0, -1)
         cnts, _ = cv2.findContours(mw, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         pieces = [c for c in cnts if cv2.contourArea(c) >= 1200.0]
         if pieces:
@@ -85,7 +85,7 @@ def verify_true_kiss(bot, f_kiss, color):
     margin = float(cv2.pointPolygonTest(hull, (455.0, 375.0), True))
     # Strict seated-kiss gate: cup center MUST be strictly INSIDE the block hull (+15px) with full close-up area!
     min_area = 15000.0 if color == "white" else 55000.0
-    min_margin = +15.0
+    min_margin = 0.0 if color == "white" else +15.0
     kissed = bool(area >= min_area and margin >= min_margin)
     return kissed, area, margin, hull, uv
 
@@ -99,7 +99,7 @@ def pick_lift_put(bot, color, r_dest, round_idx):
     bot._send("v.s")
     time.sleep(0.05)
     r_lock = bot.q_cmd_deg["r"]
-    z_kiss = -12.5 if color == "red" else Z_KISS_MM
+    z_kiss = -9.5 if color == "red" else Z_KISS_MM
     print(f"  [R{round_idx} {color.upper()}] Stage 2: final straight DOWN to kiss z={z_kiss}mm (SUCTION OFF, r_lock={r_lock:.1f})", flush=True)
     move_straight_ud(bot, z_kiss, vel=10.0, settle=0.90, ds_per_de=METRIC_DS_PER_DE)
     q_kiss = dict(bot.q_cmd_deg)

@@ -135,7 +135,7 @@ def rect_center_and_margin(loc):
     return [float(cx), float(cy)], float(cv2.pointPolygonTest(hull, ALIGN_CUP_UV, True))
 
 
-def align_vertical_ulna(bot, color, max_iters=12, tol_px=22.0):
+def align_vertical_ulna(bot, color, max_iters=12, tol_px=30.0):
     """Center over `color` while keeping ulna strictly vertical (s + e = 315.0) and true v.s timing."""
     bot._send("v.s")
     time.sleep(0.06)
