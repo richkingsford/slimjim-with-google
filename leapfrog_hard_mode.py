@@ -204,15 +204,37 @@ def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float
             say("Target moved! Re-acquiring.")
             continue
 
-        # 3. Direct straight-down kiss with SUCTION OFF
+        # 3. Closed-loop visual straight-down kiss (SUCTION OFF):
+        #    Adapts automatically to 2-link Jacobian curvature on outer rings (s > 170) without grazing mid-ring blocks!
         bot._send("g.l")
         bot._send("v.s")
         time.sleep(0.05)
         r_lock = bot.q_cmd_deg["r"]
         known_r[color] = r_lock
         z_kiss = -5.0 if color == "red" else Z_KISS_MM
-        print(f"  [R{round_idx} {color.upper()} try {attempt}] Straight DOWN to kiss z={z_kiss}mm (SUCTION OFF, r_lock={r_lock:.1f})", flush=True)
-        move_straight_ud(bot, z_kiss, vel=10.0, settle=0.90, ds_per_de=METRIC_DS_PER_DE)
+        s_start = bot.q_cmd_deg["s"]
+        # On extended outer rings (s > 169), 2-link Jacobian requires smaller |ds/de| (~ -0.55) to stay vertical!
+        ds_de_eff = METRIC_DS_PER_DE if s_start <= 169.0 else max(-0.45, METRIC_DS_PER_DE + 0.055 * (s_start - 169.0))
+        print(f"  [R{round_idx} {color.upper()} try {attempt}] Straight DOWN to kiss z={z_kiss}mm (SUCTION OFF, r_lock={r_lock:.1f}, s0={s_start:.1f}, ds/de={ds_de_eff:.3f})", flush=True)
+        # High midpoint check (z=+12mm, well above block) to visually lock u if outer-ring curvature drifted > 45px
+        move_straight_ud(bot, 12.0, vel=12.0, settle=0.55, ds_per_de=ds_de_eff)
+        f_mid = bot.grab_clean_frame()
+        _, a_m, uv_m = segment_color(bot, f_mid, color)
+        if uv_m is not None and a_m >= 12000.0:
+            err_u_m = ALIGN_CUP_UV[0] - uv_m[0]
+            err_v_m = ALIGN_CUP_UV[1] - uv_m[1]
+            if abs(err_u_m) > 45.0 or abs(err_v_m) > 45.0:
+                dr_m = float(np.clip(0.35 * err_v_m / 13.4, -3.5, 3.5))
+                ds_m = float(np.clip(-0.42 * err_u_m / 110.0, -3.0, 3.0))
+                de_m = round(1.05 * ds_m, 2)
+                nr_m = round(max(15.0, min(345.0, bot.q_cmd_deg["r"] + dr_m)), 2)
+                ns_m = round(max(138.0, min(182.0, bot.q_cmd_deg["s"] + ds_m)), 2)
+                ne_m = round(max(130.0, min(182.0, bot.q_cmd_deg["e"] + de_m)), 2)
+                print(f"    [MID-LOCK] err=({err_u_m:+.0f},{err_v_m:+.0f}) -> nudge r={nr_m} s={ns_m} e={ne_m}", flush=True)
+                bot.move_joints_deg({"r": nr_m, "s": ns_m, "e": ne_m}, vel_deg_s=12.0, settle_s=0.55, enforce_bounds=False)
+                r_lock = nr_m
+                known_r[color] = r_lock
+        move_straight_ud(bot, z_kiss, vel=10.0, settle=0.80, ds_per_de=ds_de_eff)
 
         # 4. Stationary kiss check BEFORE suction ON -> catches human nudge!
         f_kiss = bot.grab_clean_frame()
