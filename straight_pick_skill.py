@@ -161,11 +161,11 @@ def align_vertical_ulna(bot, color, max_iters=12, tol_px=25.0):
     return True
 
 
-def move_straight_ud(bot, z_target_mm, vel=10.0, settle=0.95, s_min=132.0, s_max=194.0, e_min=118.0, e_max=192.0, ds_per_de=METRIC_DS_PER_DE):
+def move_straight_ud(bot, z_target_mm, vel=10.0, settle=0.95, s_min=132.0, s_max=194.0, e_min=118.0, e_max=198.0, ds_per_de=METRIC_DS_PER_DE):
     """Move straight up/down keeping r locked and coupling s & e strictly at ds/de (no single-axis clamp distortion)."""
     s_cur, e_cur = bot.q_cmd_deg["s"], bot.q_cmd_deg["e"]
     # Calibrated vertical height: 0.0mm at proven seal (s=144.8, e=184.1), ~1.15 mm/deg along ds/de=-0.909
-    z_cur = 0.25 * (s_cur - 144.8) - 0.92 * (e_cur - 184.1) - 0.85 * max(0.0, s_cur - 166.0)
+    z_cur = 0.25 * (s_cur - 144.8) - 0.92 * (e_cur - 184.1)
     dz = z_cur - z_target_mm
     if abs(dz) <= 0.2:
         return
