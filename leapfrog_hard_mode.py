@@ -102,7 +102,7 @@ def scout_workspace(bot):
     # High, wide-FOV vantage (~38mm above table, vertical ulna)
     SCOUT_S, SCOUT_E = 171.0, 151.0
     best = {"white": (0.0, None), "red": (0.0, None)}
-    sweep_r = [30.0, 65.0, 100.0, 135.0, 170.0, 205.0, 240.0, 275.0, 310.0, 340.0]
+    sweep_r = [5.0, 35.0, 70.0, 105.0, 140.0, 175.0, 210.0, 245.0, 280.0, 315.0, 350.0]
     print("=== SCOUT PHASE: Lifting high & sweeping workspace (30 -> 340 deg) ===", flush=True)
     for rt in sweep_r:
         bot.move_joints_deg({"r": rt, "s": SCOUT_S, "e": SCOUT_E}, vel_deg_s=24.0, settle_s=0.45, enforce_bounds=False)
