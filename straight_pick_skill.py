@@ -159,7 +159,20 @@ def align_vertical_ulna(bot, color, max_iters=12, tol_px=30.0):
         dr = float(np.clip(0.38 * err_v / 13.4, -4.5, 4.5))
         ds = float(np.clip(-0.45 * err_u / 110.0, -2.5, 2.5))
         de = round(1.32 * ds, 2)
-        nr = round(max(0.0, min(359.5, bot.q_cmd_deg["r"] + dr)), 2)
+        raw_r = bot.q_cmd_deg["r"] + dr
+        if raw_r >= 359.5 and err_v > 60.0:
+            nr = 12.0
+            bot._send("v.m")
+            bot.move_joints_deg({"r": nr, "s": bot.q_cmd_deg["s"], "e": bot.q_cmd_deg["e"]}, vel_deg_s=24.0, settle_s=0.9, enforce_bounds=False)
+            bot._send("v.s")
+            continue
+        elif raw_r <= 0.5 and err_v < -60.0:
+            nr = 348.0
+            bot._send("v.m")
+            bot.move_joints_deg({"r": nr, "s": bot.q_cmd_deg["s"], "e": bot.q_cmd_deg["e"]}, vel_deg_s=24.0, settle_s=0.9, enforce_bounds=False)
+            bot._send("v.s")
+            continue
+        nr = round(max(0.0, min(359.5, raw_r)), 2)
         ns = round(max(146.0, min(176.0, bot.q_cmd_deg["s"] + ds)), 2)
         ne = round(max(135.0, min(176.0, bot.q_cmd_deg["e"] + de)), 2)
         bot.move_joints_deg({"r": nr, "s": ns, "e": ne}, vel_deg_s=12.0, settle_s=0.85, enforce_bounds=False)

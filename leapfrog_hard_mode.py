@@ -215,7 +215,7 @@ def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float
         bot._send("v.s")
         time.sleep(0.05)
         q_al = dict(bot.q_cmd_deg)
-        r_cup = round(max(15.0, min(345.0, q_al["r"] - 2.2)), 2)
+        r_cup = round(max(2.0, min(358.0, q_al["r"] - 2.2)), 2)
         s_cup = round(q_al["s"] + 1.25, 2)
         e_cup = round(q_al["e"] + 1.58, 2)
         bot.move_joints_deg({"r": r_cup, "s": s_cup, "e": e_cup}, vel_deg_s=12.0, settle_s=0.65, enforce_bounds=False)
