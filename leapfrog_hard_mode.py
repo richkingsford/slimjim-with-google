@@ -184,7 +184,7 @@ def check_dropzone_clear(bot, held_color: str, round_idx: int, r_dest: float):
     return not blocked
 
 
-def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float, round_idx: int, max_retries: int = 4):
+def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float, round_idx: int, max_retries: int = 8):
     """Execute one resilient Hard Mode hop with full nudge, grasp-loss, and obstacle-avoidance recovery."""
     other = "white" if color == "red" else "red"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
