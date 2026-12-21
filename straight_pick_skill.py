@@ -153,11 +153,11 @@ def align_vertical_ulna(bot, color, max_iters=12, tol_px=25.0):
             return True
         dr = float(np.clip(0.38 * err_v / 13.4, -4.5, 4.5))
         ds = float(np.clip(-0.45 * err_u / 110.0, -2.5, 2.5))
-        de = round(1.32 * ds, 2)
+        de = round(1.05 * ds, 2)
         nr = round(max(0.0, min(359.5, bot.q_cmd_deg["r"] + dr)), 2)
         ns = round(max(146.0, min(176.0, bot.q_cmd_deg["s"] + ds)), 2)
         ne = round(max(135.0, min(176.0, bot.q_cmd_deg["e"] + de)), 2)
-        bot.move_joints_deg({"r": nr, "s": ns, "e": ne}, vel_deg_s=10.0, settle_s=0.95, enforce_bounds=False)
+        bot.move_joints_deg({"r": nr, "s": ns, "e": ne}, vel_deg_s=14.0, settle_s=0.65, enforce_bounds=False)
     return True
 
 
@@ -165,7 +165,7 @@ def move_straight_ud(bot, z_target_mm, vel=10.0, settle=0.95, s_min=132.0, s_max
     """Move straight up/down keeping r locked and coupling s & e strictly at ds/de (no single-axis clamp distortion)."""
     s_cur, e_cur = bot.q_cmd_deg["s"], bot.q_cmd_deg["e"]
     # Calibrated vertical height: 0.0mm at proven seal (s=144.8, e=184.1), ~1.15 mm/deg along ds/de=-0.909
-    z_cur = 0.25 * (s_cur - 144.8) - 0.92 * (e_cur - 184.1)
+    z_cur = 0.25 * (s_cur - 144.8) - 0.92 * (e_cur - 184.1) - 0.85 * max(0.0, s_cur - 166.0)
     dz = z_cur - z_target_mm
     if abs(dz) <= 0.2:
         return
