@@ -214,7 +214,7 @@ def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float
         z_kiss = -5.0 if color == "red" else Z_KISS_MM
         s_start = bot.q_cmd_deg["s"]
         # On extended outer rings (s > 169), 2-link Jacobian requires smaller |ds/de| (~ -0.55) to stay vertical!
-        ds_de_eff = METRIC_DS_PER_DE if s_start <= 169.0 else max(-0.45, METRIC_DS_PER_DE + 0.055 * (s_start - 169.0))
+        ds_de_eff = min(0.20, METRIC_DS_PER_DE + 0.0965 * max(0.0, s_start - 165.0))
         print(f"  [R{round_idx} {color.upper()} try {attempt}] Straight DOWN to kiss z={z_kiss}mm (SUCTION OFF, r_lock={r_lock:.1f}, s0={s_start:.1f}, ds/de={ds_de_eff:.3f})", flush=True)
         # High midpoint check (z=+12mm, well above block) to visually lock u if outer-ring curvature drifted > 45px
         move_straight_ud(bot, 12.0, vel=12.0, settle=0.55, ds_per_de=ds_de_eff)
