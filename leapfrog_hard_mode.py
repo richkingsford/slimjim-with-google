@@ -86,6 +86,45 @@ def say(text: str, block: bool = False):
         t.join(timeout=8.0)
 
 
+
+def r_to_clock(r_deg: float) -> int:
+    h = int(round((12.0 - (float(r_deg) / 30.0)) % 12.0))
+    return 12 if h == 0 else h
+
+
+def scout_workspace(bot):
+    """High-altitude 360-deg scout phase: lift up, sweep around the clock, and locate BOTH blocks automatically."""
+    say("Scouting the workspace.")
+    bot._send("g.l")
+    bot._send("v.m")
+    time.sleep(0.06)
+    # High, wide-FOV vantage (~38mm above table, vertical ulna)
+    SCOUT_S, SCOUT_E = 171.0, 151.0
+    best = {"white": (0.0, None), "red": (0.0, None)}
+    sweep_r = [30.0, 65.0, 100.0, 135.0, 170.0, 205.0, 240.0, 275.0, 310.0, 340.0]
+    print("=== SCOUT PHASE: Lifting high & sweeping workspace (30 -> 340 deg) ===", flush=True)
+    for rt in sweep_r:
+        bot.move_joints_deg({"r": rt, "s": SCOUT_S, "e": SCOUT_E}, vel_deg_s=24.0, settle_s=0.45, enforce_bounds=False)
+        f = bot.grab_clean_frame()
+        for col in ("white", "red"):
+            _, area, uv = segment_color(bot, f, col)
+            if uv is not None and area >= 10000.0 and area > best[col][0]:
+                best[col] = (area, rt)
+                print(f"  [SCOUT] Spotted {col.upper()} at r={rt:.1f} (~{r_to_clock(rt)} o'clock) area={area:.0f}", flush=True)
+        if best["white"][1] is not None and best["red"][1] is not None and best["white"][0] >= 18000.0 and best["red"][0] >= 18000.0:
+            break
+    known = {}
+    for col in ("white", "red"):
+        if best[col][1] is not None:
+            known[col] = float(best[col][1])
+    if len(known) == 2:
+        say(f"Found white at {r_to_clock(known['white'])} o'clock, and red at {r_to_clock(known['red'])} o'clock.", block=True)
+    else:
+        missing = [c for c in ("white", "red") if c not in known]
+        say(f"Scout could not find {' and '.join(missing)}.", block=True)
+    return known
+
+
 def scan_expanding(bot, color: str, hint_r: float):
     """Expanding-arc clock scan starting at hint_r, covering full 330 deg if block was moved far away."""
     bot._send("g.l")
@@ -269,6 +308,18 @@ def main():
     bot = open_picker()
     try:
         say("Leapfrog hard mode engaged. Go ahead, try to mess with me!", block=True)
+        scouted = scout_workspace(bot)
+        if len(scouted) < 2:
+            print(f"SCOUT INCOMPLETE: found={scouted}", flush=True)
+            exit_code = 2
+            save_state(bot.q_cmd_deg)
+            os._exit(exit_code)
+        known_r.update(scouted)
+        if known_r["white"] <= known_r["red"]:
+            order = ["white", "red"]
+        else:
+            order = ["red", "white"]
+        print(f"=== SCOUT COMPLETE: known_r={known_r} | start_order={order} ===", flush=True)
         for rnd in range(1, args.max_rounds + 1):
             color = order[(rnd - 1) % 2]
             print(f"\n=== HARD MODE HOP {rnd}/{args.max_rounds} ({color.upper()}) | known={known_r} dir={direction:+d} ===", flush=True)
