@@ -204,13 +204,18 @@ def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float
             say("Target moved! Re-acquiring.")
             continue
 
-        # 3. Canonical straight-down kiss (SUCTION OFF, proven METRIC_DS_PER_DE=-0.909)
+        # 3. Exact dead-center cup offset (dr=-3.5, ds=+0.8, de=+1.05) + canonical straight-down kiss (SUCTION OFF!)
         bot._send("g.l")
         bot._send("v.s")
         time.sleep(0.05)
-        r_lock = bot.q_cmd_deg["r"]
+        q_al = dict(bot.q_cmd_deg)
+        r_cup = round(max(15.0, min(345.0, q_al["r"] - 3.5)), 2)
+        s_cup = round(q_al["s"] + 0.8, 2)
+        e_cup = round(q_al["e"] + 1.05, 2)
+        bot.move_joints_deg({"r": r_cup, "s": s_cup, "e": e_cup}, vel_deg_s=12.0, settle_s=0.65, enforce_bounds=False)
+        r_lock = r_cup
         known_r[color] = r_lock
-        z_kiss = -5.0 if color == "red" else Z_KISS_MM
+        z_kiss = -12.5 if color == "red" else Z_KISS_MM
         print(f"  [R{round_idx} {color.upper()} try {attempt}] Straight DOWN to kiss z={z_kiss}mm (SUCTION OFF, r_lock={r_lock:.1f})", flush=True)
         move_straight_ud(bot, z_kiss, vel=10.0, settle=0.90, ds_per_de=METRIC_DS_PER_DE)
 
