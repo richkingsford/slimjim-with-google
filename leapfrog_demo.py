@@ -71,8 +71,9 @@ def verify_true_kiss(bot, f_kiss, color):
     else:
         hull = cv2.convexHull(cnt)
     margin = float(cv2.pointPolygonTest(hull, ALIGN_CUP_UV, True))
-    min_area = 48000.0 if color == "red" else 36000.0
-    min_margin = -115.0 if color == "white" else -45.0
+    # Strict seated-kiss gate: cup center MUST be strictly INSIDE the block hull (+15px) with full close-up area!
+    min_area = 68000.0
+    min_margin = +15.0
     kissed = bool(area >= min_area and margin >= min_margin)
     return kissed, area, margin, hull, uv
 
