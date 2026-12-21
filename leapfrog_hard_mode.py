@@ -189,6 +189,12 @@ def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float
     other = "white" if color == "red" else "red"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
 
+    taunts = [
+        f"Going for {color}. Try nudging it!",
+        f"Picking up {color}. Try blocking my landing spot!",
+        f"Next up, {color}. Go ahead, mess with the blocks!",
+    ]
+    say(taunts[(round_idx - 1) % len(taunts)])
     for attempt in range(1, max_retries + 1):
         # 1. Scan & locate target block
         found, r_found = scan_expanding(bot, color, known_r[color])

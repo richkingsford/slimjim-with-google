@@ -140,14 +140,19 @@ def align_vertical_ulna(bot, color, max_iters=12, tol_px=30.0):
     bot._send("v.s")
     time.sleep(0.06)
     # Stay right at current (s, e) so edge-spotted blocks never get bumped out of frame before it=0
+    prev_err = None
     for it in range(max_iters):
         f = bot.grab_clean_frame()
         cnt, area, uv = segment_color(bot, f, color)
         if uv is None:
+            if color == "white" and prev_err is not None and abs(prev_err[0]) < 85.0 and abs(prev_err[1]) < 55.0:
+                print(f"    align_ulna(white) it={it}: slid dead-center under cup mask after err=({prev_err[0]:+.1f},{prev_err[1]:+.1f}) -> CONVERGED!", flush=True)
+                return True
             print(f"    align_ulna({color}) it={it}: not seen (area={area:.0f})", flush=True)
             return False
         err_u = ALIGN_CUP_UV[0] - uv[0]
         err_v = ALIGN_CUP_UV[1] - uv[1]
+        prev_err = (err_u, err_v)
         print(f"    align_ulna({color}) it={it}: q={bot.q_cmd_deg} uv=({uv[0]:.1f},{uv[1]:.1f}) err_u={err_u:+.1f} err_v={err_v:+.1f}", flush=True)
         if abs(err_u) <= tol_px and abs(err_v) <= tol_px:
             return True
