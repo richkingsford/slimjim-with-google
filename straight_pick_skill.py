@@ -21,7 +21,7 @@ from victory_sound import play_victory
 
 STATE_FILE = ROOT / ".last_q.json"
 LOG_DIR = ROOT / "logs"
-ALIGN_CUP_UV = (480.0, 432.0)
+ALIGN_CUP_UV = (455.0, 375.0)
 METRIC_DS_PER_DE = -0.909  # Verified ChArUco 3D vertical ratio (0.96mm XY drift, ulna vertical s+e ~ 312)
 
 
@@ -135,7 +135,7 @@ def rect_center_and_margin(loc):
     return [float(cx), float(cy)], float(cv2.pointPolygonTest(hull, ALIGN_CUP_UV, True))
 
 
-def align_vertical_ulna(bot, color, max_iters=12, tol_px=25.0):
+def align_vertical_ulna(bot, color, max_iters=12, tol_px=18.0):
     """Center over `color` while keeping ulna strictly vertical (s + e = 315.0) and true v.s timing."""
     bot._send("v.s")
     time.sleep(0.06)
