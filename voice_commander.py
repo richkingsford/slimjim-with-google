@@ -150,7 +150,15 @@ def parse_command(text: str, require_wake: bool = True):
         if not re.search(r"\b(slim\s*jim|hey\s*jim|jim|robot)\b", t):
             return None
 
-    # 1. Leapfrog demo
+    # 1a. Leapfrog Hard Mode (voice-triggered with HUD recording!)
+    if "hard mode" in t or "hardmode" in t or "challenge" in t:
+        return (
+            "hard_mode",
+            [PYTHON, "-u", f"{ROOT}/leapfrog_hard_mode.py", "--max-rounds", "6", "--record-hud"],
+            "Starting leapfrog hard mode with HUD recording!",
+        )
+
+    # 1b. Leapfrog demo
     if "leapfrog" in t or "leap frog" in t or "play" in t or "demo" in t:
         return (
             "leapfrog",
