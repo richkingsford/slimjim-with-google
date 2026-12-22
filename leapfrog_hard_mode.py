@@ -65,7 +65,7 @@ class HudRecorder:
             fourcc = cv2.VideoWriter_fourcc(*"mp4v")
             self.writer = cv2.VideoWriter(str(out_path), fourcc, 4.0, (1280, 720))
 
-    def record(self, frame, title: str, subtitle: str = "", cup_uv=None, obj_uv=None, cnt=None, color=(0, 255, 0), repeat: int = 2):
+    def record(self, frame, title: str, subtitle: str = "", cup_uv=ALIGN_CUP_UV, obj_uv=None, cnt=None, color=(0, 255, 0), repeat: int = 2):
         if not self.enabled or self.writer is None or frame is None:
             return
         img = annotate(frame, title, subtitle, cup_uv=cup_uv, obj_uv=obj_uv, cnt=cnt, color=color)
