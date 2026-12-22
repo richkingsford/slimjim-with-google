@@ -109,7 +109,7 @@ def scout_workspace(bot):
         f = bot.grab_clean_frame()
         for col in ("white", "red"):
             _, area, uv = segment_color(bot, f, col)
-            if uv is not None and area >= 10000.0 and area > best[col][0]:
+            if uv is not None and uv[0] <= 1060.0 and area >= 10000.0 and area > best[col][0]:
                 best[col] = (area, rt)
                 print(f"  [SCOUT] Spotted {col.upper()} at r={rt:.1f} (~{r_to_clock(rt)} o'clock) area={area:.0f}", flush=True)
         if best["white"][1] is not None and best["red"][1] is not None and best["white"][0] >= 18000.0 and best["red"][0] >= 18000.0:

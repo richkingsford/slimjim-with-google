@@ -173,8 +173,8 @@ def align_vertical_ulna(bot, color, max_iters=12, tol_px=30.0):
             bot._send("v.s")
             continue
         nr = round(max(0.0, min(359.5, raw_r)), 2)
-        ns = round(max(146.0, min(176.0, bot.q_cmd_deg["s"] + ds)), 2)
-        ne = round(max(135.0, min(176.0, bot.q_cmd_deg["e"] + de)), 2)
+        ns = round(max(156.0, min(174.0, bot.q_cmd_deg["s"] + ds)), 2)
+        ne = round(max(142.0, min(165.0, bot.q_cmd_deg["e"] + de)), 2)
         bot.move_joints_deg({"r": nr, "s": ns, "e": ne}, vel_deg_s=12.0, settle_s=0.85, enforce_bounds=False)
     return True
 
