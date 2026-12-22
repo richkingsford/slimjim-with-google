@@ -148,15 +148,15 @@ def scan_expanding(bot, color: str, hint_r: float):
 
 
 def choose_clear_dest(r_from: float, r_other: float, direction: int, hop_deg: float, min_clear: float = 48.0):
-    """Randomly place ~hop_deg (~2 clock numbers) on one side or the other of r_other within [20, 340]."""
-    step = max(min_clear, float(hop_deg))
+    """Always place ~2 clock numbers (~58 deg) randomly to the LEFT (+1) or RIGHT (-1) of r_other,
+    so the two blocks are NEVER more than 2 clock numbers apart within [20, 340]."""
+    step = 58.0
     sides = [-1, +1]
     random.shuffle(sides)
     for side in sides:
         cand = round(r_other + side * step, 1)
-        if 20.0 <= cand <= 340.0 and abs(cand - r_from) >= 18.0:
+        if 20.0 <= cand <= 340.0 and abs(cand - r_from) >= 22.0:
             return cand, side
-    # Fallback if r_from was already on the chosen side: use whichever side fits [20, 340]
     for side in sides:
         cand = round(r_other + side * step, 1)
         if 20.0 <= cand <= 340.0:
@@ -202,6 +202,7 @@ def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float
             say(f"I lost sight of the {color} block. Scanning again.")
             continue
         known_r[color] = r_found
+        say(f"Found {color} at {r_to_clock(r_found)} o'clock.")
 
         # 2. Align vertical ulna over target
         ok_align = bool(align_vertical_ulna(bot, color))
@@ -273,6 +274,7 @@ def hard_mode_hop(bot, color: str, known_r: dict, direction: int, hop_deg: float
 
         # 7. Swing to planned drop zone + DYNAMIC PRE-PLACE OBSTACLE CHECK!
         r_dest, direction = choose_clear_dest(r_lock, known_r[other], direction, hop_deg)
+        say(f"I see {other} at {r_to_clock(known_r[other])} o'clock, so I will put the {color} block at {r_to_clock(r_dest)} o'clock.")
         for reroute_try in range(3):
             bot._send("v.m")
             print(f"  [R{round_idx} {color.upper()}] Swinging to drop zone r={r_dest:.1f}", flush=True)
